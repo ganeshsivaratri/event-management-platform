@@ -15,24 +15,46 @@ import { hashPassword, newId } from "./auth";
 // Absolute path to the JSON file, relative to where the app is started.
 const DB_PATH = path.join(process.cwd(), "data", "db.json");
 
+// In-memory copy of the database. On a normal computer the JSON file is the
+// real storage and this is just a cache. On serverless hosting (Vercel) the
+// file system is read-only, so the file write fails — then this in-memory
+// copy keeps the app working for that server instance (data resets when the
+// instance restarts, which is fine for a demo).
+let memoryDb: Database | null = null;
+
 /**
  * Reads the whole database. If the file does not exist yet (first run),
  * it creates the file with demo seed data and returns that.
  */
 export function readDb(): Database {
-  if (!fs.existsSync(DB_PATH)) {
-    const seed = buildSeed();
-    writeDb(seed);
-    return seed;
+  // Already loaded in this server instance? Return the same object so every
+  // API route sees the latest changes.
+  if (memoryDb) return memoryDb;
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const raw = fs.readFileSync(DB_PATH, "utf-8");
+      memoryDb = JSON.parse(raw) as Database;
+      return memoryDb;
+    }
+  } catch {
+    // File unreadable (e.g. read-only hosting) — fall through to seed data.
   }
-  const raw = fs.readFileSync(DB_PATH, "utf-8");
-  return JSON.parse(raw) as Database;
+  const seed = buildSeed();
+  writeDb(seed);
+  return seed;
 }
 
 /** Writes the whole database back to disk (pretty-printed for easy reading). */
 export function writeDb(db: Database): void {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
+  // Always update the in-memory copy first, so the app works even when the
+  // disk write below is not allowed.
+  memoryDb = db;
+  try {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+    fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf-8");
+  } catch {
+    // Read-only file system (serverless hosting): keep data in memory only.
+  }
 }
 
 /** Turns a title into a URL-safe slug, e.g. "Tech Summit 2027!" -> "tech-summit-2027". */
