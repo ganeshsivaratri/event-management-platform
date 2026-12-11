@@ -1,0 +1,31 @@
+/* globals.css — Tailwind layers + a few shared component classes.
+   Defining .btn / .input / .label once here keeps every form consistent
+   and the page code short. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-gray-50 text-gray-900 antialiased;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-teal-700 px-5 py-2.5 font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg bg-white px-4 py-2 font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-lg bg-white px-4 py-2 font-medium text-red-600 ring-1 ring-red-200 transition hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-gray-700;
+  }
+  .card {
+    @apply rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200;
+  }
+}
